@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Читаємо разом</title>
+<meta name="claude:search" content="Тренажер читання для першокласника: текст з підручника розкладається на склади і звуки, слова підсвічуються під час читання. Можна читати з бігунком-підсвіткою, вголос з мікрофоном або вручну, міряти темп у словах за хвилину і тренувати картки слів. Схожий на читанку з інтерактивною розміткою складів.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one calm column; controls on top, big reading sheet in the middle, word breakdown below. */
+:root{
+  --bg:#eef5fb; --surface:#ffffff; --ink:#1b2a39; --muted:#5a6b7c; --line:#d3e0ec;
+  --accent:#1f7fc4; --accent-ink:#ffffff;
+  --s0:#1f6fb5; --s1:#d4561c;
+  --vow-bg:#cde5fa; --cur:#ffd84d; --done:#2a8f52; --miss:#d98a00;
+  --k-v:#e5484d; --k-c:#2f7bd0; --k-s:#2f9e63; --k-x:#8b98a5;
+  --font-body:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'Rubik','Nunito',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1822; --surface:#162634; --ink:#e7eef5; --muted:#9fb0c0; --line:#27394a;
+    --accent:#4aa3e8; --accent-ink:#06121c;
+    --s0:#6bb6f2; --s1:#ff9a62;
+    --vow-bg:#244a69; --cur:#8a6d00; --done:#5fd08b; --miss:#f0b33a;
+    --k-v:#ff6b70; --k-c:#5b9de6; --k-s:#4cc486; --k-x:#7d8c9a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1822; --surface:#162634; --ink:#e7eef5; --muted:#9fb0c0; --line:#27394a;
+  --accent:#4aa3e8; --accent-ink:#06121c;
+  --s0:#6bb6f2; --s1:#ff9a62;
+  --vow-bg:#244a69; --cur:#8a6d00; --done:#5fd08b; --miss:#f0b33a;
+  --k-v:#ff6b70; --k-c:#5b9de6; --k-s:#4cc486; --k-x:#7d8c9a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:8px 0 16px}
+h1{font-family:var(--font-head);font-size:28px;margin:0;line-height:1.1}
+.sub{margin:2px 0 0;color:var(--muted);font-size:15px}
+.tabs,.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.tabs button,.seg button{border:0;background:transparent;padding:9px 14px;border-radius:9px;font-weight:700;min-height:42px}
+.tabs button[aria-selected="true"],.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.toolbar label,.lab{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--muted)}
+.toolbar select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:140px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 16px;font-weight:800;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.trainer{display:grid;gap:12px}
+.trow{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.trow .grow{flex:1;min-width:160px}
+.bar{height:10px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--done);transition:width .25s}
+.meters{display:flex;gap:18px;font-variant-numeric:tabular-nums;font-weight:800}
+.meters span small{display:block;font-weight:700;font-size:12px;color:var(--muted)}
+#status{color:var(--muted);font-size:15px;min-height:1.4em}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,4vw,34px) 22px;margin-bottom:14px}
+.sheet h2{font-family:var(--font-head);color:var(--accent);text-align:center;margin:4px 0 10px;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+.sheet .page{color:var(--muted);font-size:14px;text-align:center;margin:-6px 0 8px}
+#text{font-size:var(--fs,34px);font-weight:700;line-height:1.95}
+#text p{margin:0 0 .45em}
+.w{border-radius:.28em;padding:.02em .08em;cursor:pointer;transition:background .12s}
+.w:hover{background:var(--vow-bg)}
+.hint-syl .s0,.hint-col .s0{color:var(--s0)}
+.hint-syl .s1,.hint-col .s1{color:var(--s1)}
+.hint-syl .s+.s{margin-left:.16em}
+.show-v .vv{background:var(--vow-bg);border-radius:.18em;font-style:normal}
+.vv{font-style:normal}
+.w.done{text-decoration:underline;text-decoration-color:var(--done);text-decoration-thickness:3px;text-underline-offset:.14em}
+.w.miss{text-decoration:underline wavy var(--miss);text-underline-offset:.14em}
+.w.cur{background:var(--cur);box-shadow:0 0 0 .12em var(--cur)}
+.task{margin:14px 0 0;padding:10px 14px;border-left:4px solid var(--accent);background:var(--bg);border-radius:8px;font-size:17px;color:var(--muted)}
+.an-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.an-word{font-size:40px;font-weight:800;line-height:1.2;font-family:var(--font-body)}
+.an-word .s0{color:var(--s0)} .an-word .s1{color:var(--s1)}
+.an-word .dash{color:var(--muted);font-weight:600;padding:0 .06em}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tile{display:grid;justify-items:center;min-width:52px;padding:6px 8px 8px;border-radius:12px;border:2px solid var(--k);background:color-mix(in srgb,var(--k) 12%,var(--surface))}
+.tile .l{font-size:30px;font-weight:800;line-height:1.15}
+.tile .snd{font-size:18px;font-weight:700;color:var(--k);white-space:nowrap}
+.tile.v{--k:var(--k-v)} .tile.c{--k:var(--k-c)} .tile.c.soft{--k:var(--k-s)} .tile.x{--k:var(--k-x)}
+.tile.sylstart{margin-left:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--muted);font-weight:700}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.card-big{text-align:center;padding:26px 10px}
+.card-big .big{font-size:clamp(44px,12vw,84px);font-weight:800;line-height:1.2;min-height:1.2em}
+.card-big .big .s0{color:var(--s0)} .card-big .big .s1{color:var(--s1)}
+.card-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tw{overflow-x:auto}
+.result{border:2px solid var(--done)}
+.result h3{margin:0 0 4px;font-family:var(--font-head)}
+details summary{cursor:pointer;font-weight:800;min-height:32px}
+textarea,input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);font-size:17px}
+textarea{min-height:110px;resize:vertical}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+.letter-head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.bigletter{font-family:var(--font-head);font-weight:600;font-size:clamp(84px,22vw,130px);line-height:1;color:var(--accent);letter-spacing:.04em}
+.panel h3{margin:0 0 10px;font-family:var(--font-head);font-size:20px}
+.schemes{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:10px}
+.fig{display:grid;gap:6px;justify-items:start;background:none;border:0;padding:0;text-align:left}
+.fig b{font-size:28px;letter-spacing:.06em;font-weight:800}
+.scheme{display:inline-flex;border:2px solid var(--ink);border-radius:6px;background:var(--surface)}
+.sbox{display:flex;gap:7px;align-items:center;padding:7px 11px;min-height:30px}
+.sbox+.sbox{border-left:2px solid var(--ink)}
+.dc{display:block;width:14px;height:3px;background:var(--ink)}
+.dv{display:block;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.grids{display:flex;flex-wrap:wrap;gap:16px 22px;align-items:flex-start}
+.gt{width:auto;border-collapse:separate;border-spacing:4px}
+.gt th,.gt td{border:0;padding:0}
+.hd{font-weight:800;font-size:24px;text-align:center;color:var(--muted);min-width:44px}
+.cell{min-width:58px;min-height:52px;padding:6px 10px;font-size:26px;font-weight:800;background:#fff7c9;color:#2a2a1b;border:2px solid #e6d77a;border-radius:10px}
+.cell.got{background:#c9efd5;border-color:#6cc08c;color:#14391f}
+.pairs{display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.dash2{color:var(--muted);font-weight:800;padding:0 2px;align-self:center}
+.pairrow{display:flex;gap:4px;align-items:center}
+.gtools{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tilebtns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.syt{min-width:68px;min-height:56px;font-size:26px;font-weight:800;background:#f9d7e4;color:#4a1b2e;border:2px solid #e9a9c1;border-radius:12px}
+.syt:disabled{opacity:.3}
+.built{min-height:62px;font-size:38px;font-weight:800;letter-spacing:.04em;padding:6px 14px;background:var(--bg);border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center}
+.found{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wchip{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:24px;font-weight:800}
+.ladders{display:grid;gap:10px}
+.lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[hidden]{display:none!important}
+@media (max-width:520px){ .meters{width:100%} input[type=range]{width:110px} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div><h1>Читаємо разом</h1><p class="sub">1 клас · українська мова · склади, звуки, швидкість</p></div>
+  <div class="tabs" role="tablist" aria-label="Розділи">
+    <button role="tab" id="tab-read" aria-selected="true" data-view="read">Читання</button>
+    <button role="tab" id="tab-letters" aria-selected="false" data-view="letters">Букви</button>
+    <button role="tab" id="tab-cards" aria-selected="false" data-view="cards">Картки слів</button>
+    <button role="tab" id="tab-stats" aria-selected="false" data-view="stats">Результати</button>
+  </div>
+</header>
+
+<section id="view-read">
+  <div class="panel toolbar">
+    <label for="textSel">Текст <select id="textSel"></select></label>
+    <div class="lab">Підказка
+      <div class="seg" id="hintSeg">
+        <button data-hint="syl" aria-pressed="true">Склади</button>
+        <button data-hint="col" aria-pressed="false">Кольори</button>
+        <button data-hint="off" aria-pressed="false">Без</button>
+      </div>
+    </div>
+    <label class="chk" for="vowChk"><input type="checkbox" id="vowChk"> Голосні</label>
+    <label for="sizeR">Розмір <input type="range" id="sizeR" min="22" max="60" value="34"></label>
+    <button class="btn" id="listenAll" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg><span>Послухати текст</span></button>
+  </div>
+
+  <div class="panel trainer">
+    <div class="trow">
+      <div class="lab">Як тренуємось
+        <div class="seg" id="modeSeg">
+          <button data-mode="pace" aria-pressed="true" title="Підсвітка біжить сама, читай разом з нею">Бігунок</button>
+          <button data-mode="mic" aria-pressed="false" disabled title="Мікрофон недоступний у цьому вікні">Мікрофон</button>
+          <button data-mode="manual" aria-pressed="false" title="Пробіл або дотик до слова: наступне слово">Вручну</button>
+        </div>
+      </div>
+      <label class="lab" id="speedLab" for="speedR">Темп <input type="range" id="speedR" min="10" max="90" step="5" value="30"> <b id="speedV">30</b>&nbsp;сл/хв</label>
+      <button class="btn primary" id="startBtn">Старт</button>
+      <button class="btn ghost" id="nextBtn" hidden>Прочитав слово →</button>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="trow">
+      <div class="meters" aria-live="off">
+        <span><small>Час</small><b id="clock">0:00</b></span>
+        <span><small>Слів прочитано</small><b id="cnt">0</b></span>
+        <span><small>Темп, сл/хв</small><b id="liveWpm">–</b></span>
+        <span><small>Рекорд</small><b id="bestWpm">–</b></span>
+      </div>
+      <div id="status" class="grow" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="panel result" id="resultBox" hidden></div>
+
+  <article class="sheet" id="sheet">
+    <h2 id="title"></h2>
+    <p class="page" id="pageNo"></p>
+    <div id="text" class="hint-syl"></div>
+    <p class="task" id="task" hidden></p>
+  </article>
+
+  <section class="panel" id="analysis" aria-live="polite"></section>
+
+  <details class="panel" id="custom">
+    <summary>Додати свій текст з підручника</summary>
+    <p class="hint">Встав сюди текст. Новий рядок стає новим абзацом. Склади розставляться автоматично, а в «Результатах» збережеться темп.</p>
+    <p><input type="text" id="cTitle" placeholder="Назва (наприклад, Буква З)" aria-label="Назва тексту"></p>
+    <p><textarea id="cText" placeholder="Встав або набери текст" aria-label="Текст"></textarea></p>
+    <button class="btn primary" id="cAdd">Додати текст</button>
+    <button class="btn ghost" id="cDel" hidden>Видалити цей текст</button>
+  </details>
+</section>
+
+<section id="view-letters" hidden>
+  <div class="panel letter-head">
+    <div class="bigletter" role="img" aria-label="Буква З">Зз</div>
+    <div>
+      <h3>Звук [з] і буква З</h3>
+      <p class="hint">Схема слова: ● голосний звук, – приголосний звук, лінія між складами. Торкнись слова, щоб розібрати його.</p>
+      <div class="schemes" id="zSchemes"></div>
+      <p style="margin:14px 0 0"><button class="btn primary" id="readZ">Читати текст «Буква З»</button></p>
+    </div>
+  </div>
+  <div class="panel"><h3>Прочитай швидко</h3>
+    <div class="grids" id="zGrids"></div>
+    <div class="gtools"><span class="chip" id="gCount">Прочитано 0</span><button class="btn ghost" id="gReset">Почати спочатку</button><span class="hint" style="margin:0">Прочитав клітинку? Торкнись її. З озвученням почуєш, як вона звучить.</span></div>
+  </div>
+  <div class="panel"><h3>Гра «Склади слова»</h3>
+    <p class="hint" style="margin:0 0 6px">Бери склади по порядку й склади слово. Заховано 6 слів.</p>
+    <div class="built" id="built" aria-live="polite"></div>
+    <div class="tilebtns" id="gTiles"></div>
+    <div class="gtools"><button class="btn primary" id="gCheck">Перевірити</button><button class="btn" id="gBack">Стерти склад</button><span id="gMsg" class="hint" style="margin:0" aria-live="polite"></span></div>
+    <div class="found" id="gFound"></div>
+  </div>
+  <div class="panel"><h3>Слова-драбинки і пари</h3><div class="ladders" id="zLadders"></div></div>
+  <section class="panel" id="analysis2" aria-live="polite"></section>
+</section>
+
+<section id="view-cards" hidden>
+  <div class="panel card-big">
+    <p class="hint" id="cardInfo"></p>
+    <div class="big" id="cardWord"></div>
+    <div class="facts" id="cardFacts" style="justify-content:center"></div>
+    <div class="tiles" id="cardTiles" style="justify-content:center"></div>
+    <div class="card-actions">
+      <button class="btn" id="cSyl">Показати склади</button>
+      <button class="btn" id="cSnd">Показати звуки</button>
+      <button class="btn cSpeak" hidden id="cSay">Послухати</button>
+      <button class="btn primary" id="cOk">Прочитав ✓</button>
+      <button class="btn ghost" id="cSkip">Ще раз пізніше</button>
+    </div>
+  </div>
+  <p class="hint">Слова беруться з вибраного тексту. Спочатку читаємо слово без підказки, потім відкриваємо склади.</p>
+</section>
+
+<section id="view-stats" hidden>
+  <div class="panel">
+    <h3 style="margin:0 0 8px;font-family:var(--font-head)">Останні читання</h3>
+    <div class="tw"><table><thead><tr><th>Дата</th><th>Текст</th><th>Режим</th><th>Слів/хв</th><th>Влучань</th></tr></thead><tbody id="hist"></tbody></table></div>
+    <p class="hint" id="histEmpty">Поки порожньо. Прочитай текст у режимі «Мікрофон» або «Вручну», і тут з'явиться темп.</p>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Тексти ---------- */
+const BUILTIN=[
+ {id:'druzi',title:'Друзі',page:'Підручник, с. 76',paras:[
+  'Ворона і Ластівка — друзі. Зараз Ворона вдома, а Ластівка — далеко-далеко. Вони засумували.',
+  'Відправила Ластівка Вороні повідомлення:',
+  '— Привіт, Вороно! Засумувала за селом, за озером, за деревами.',
+  '— А у нас зараз зима, — відповіла Ворона. — Красиво навколо. Але морозно. Надворі високі замети. Ведмідь та їжак давно заснули.',
+  'Тепер у мене нові друзі — снігур і шишкар.',
+  'Скоро весна. Ми разом літатимемо над селом.'],
+  task:'Попрацюйте в парі. Обговоріть, чому ворона взимку дружить зі снігуром і шишкарем.'},
+ {id:'koza',title:'Коза-дереза',page:'Підручник, с. 77',paras:[
+  'Були собі дід та баба. Купив дід на ринку козу. Зранку послав дід старшого сина ту козу пасти. Пас, пас син до самого вечора і став гнати додому. Догнав до воріт. А тут дід на воротях у червоних чоботях:',
+  '— Кізонько моя мила, кізонько моя люба! А ти пила, а ти їла?',
+  '— Ні, діду, і не пила, і не їла …']},
+ {id:'bz',title:'Буква З',page:'Підручник, с. 74',paras:[
+  'Зубр. Зебра. Звірі.',
+  'зі — сі за — са зо — со',
+  'Зіна — сіно. Лоза — роса. Золотко — солодко.',
+  'Зіна розказала казку.']},
+ {id:'kovzanka',title:'Ковзанка',page:'Підручник, с. 75',paras:[
+  'Настала зима. Вдарив мороз. Все навколо замерзло: ріки, ставки, озера.',
+  '— Озеро замерзло, — сказала Зіна Назару. А потім запитала:',
+  '— Назаре, підемо на ковзанку?',
+  '— Так, підемо! — зрадів Назар.',
+  'А он і ковзанка. Там друзі — Іринка та Кирилко. Зраділи Назар і Зіна. Разом весело!'],
+  task:'Гра «Хто чим харчується?» Поєднай: коза, снігур, синиця — сіно, горобина, сало.'}
+];
+let customTexts=store.get('nk-custom',[]);
+const allTexts=()=>BUILTIN.concat(customTexts);
+
+/* ---------- Склади ---------- */
+const VOW='аеєиіїоуюя', SON='вймнрл';
+const OVR={'відправила':'від-пра-ви-ла','відповіла':'від-по-ві-ла','морозно':'мо-роз-но','весна':'вес-на','повідомлення':'по-ві-дом-лен-ня','пасти':'пас-ти','ведмідь':'вед-мідь','шишкар':'шиш-кар','розказала':'роз-ка-за-ла','казка':'каз-ка','казки':'каз-ки','казку':'каз-ку','золотко':'зо-лот-ко','солодко':'со-лод-ко'};
+function toUnits(c){const u=[];for(let i=0;i<c.length;i++){let t=c[i];if(t==='д'&&(c[i+1]==='ж'||c[i+1]==='з')){t+=c[++i];}while(c[i+1]==='ь'||c[i+1]==='ʼ'){t+=c[++i];}u.push(t);}return u;}
+function sylPart(w){
+  const low=w.toLowerCase().replace(/[’']/g,'ʼ');
+  if(OVR[low]){let p=0;return OVR[low].split('-').map(s=>{const r=w.slice(p,p+s.length);p+=s.length;return r;});}
+  const v=[];for(let i=0;i<low.length;i++)if(VOW.includes(low[i]))v.push(i);
+  if(v.length<2)return [w];
+  const cuts=[];
+  for(let k=0;k<v.length-1;k++){
+    const a=v[k],b=v[k+1],c=low.slice(a+1,b);
+    if(!c){cuts.push(b);continue;}
+    const u=toUnits(c);
+    if(u[u.length-1].endsWith('ʼ')){cuts.push(b);continue;}
+    if(u.length===1){cuts.push(a+1);continue;}
+    cuts.push(SON.includes(u[0][0])?a+1+u[0].length:a+1);
+  }
+  const out=[];let p=0;
+  cuts.forEach(c=>{out.push(w.slice(p,c));p=c;});out.push(w.slice(p));
+  return out.filter(Boolean);
+}
+function syllables(word){
+  const parts=word.split('-');let res=[];
+  parts.forEach((p,i)=>{const s=sylPart(p);if(i<parts.length-1)s[s.length-1]+='-';res=res.concat(s);});
+  return res;
+}
+/* ---------- Звуки ---------- */
+function analyze(raw){
+  const w=raw.toLowerCase().replace(/-/g,'').replace(/[’']/g,'ʼ');
+  const tiles=[];
+  const isCons=ch=>ch&&!'аеєиіїоуюяьʼ'.includes(ch);
+  for(let i=0;i<w.length;i++){
+    const c=w[i],prev=w[i-1];
+    if(c==='ʼ'){tiles.push({l:'ʼ',k:'x',s:[],sign:true});continue;}
+    if(c==='ь'){tiles.push({l:c,k:'x',s:[]});const t=tiles[tiles.length-2];if(t&&t.k==='c')t.soft=true;continue;}
+    if('аоуеиі'.includes(c)){tiles.push({l:c,k:'v',s:[c]});continue;}
+    if('яює'.includes(c)){
+      const m={'я':'а','ю':'у','є':'е'}[c];
+      if(isCons(prev)){tiles.push({l:c,k:'v',s:[m]});tiles[tiles.length-2].soft=true;}
+      else tiles.push({l:c,k:'v',s:['й',m]});
+      continue;
+    }
+    if(c==='ї'){tiles.push({l:c,k:'v',s:['й','і']});continue;}
+    if(c==='щ'){tiles.push({l:c,k:'c',s:['ш','ч']});continue;}
+    if(c==='д'&&(w[i+1]==='ж'||w[i+1]==='з')){tiles.push({l:c+w[i+1],k:'c',s:[c+w[i+1]]});i++;continue;}
+    tiles.push({l:c,k:'c',s:[c]});
+  }
+  return tiles;
+}
+function tileEl(t){
+  const d=document.createElement('div');
+  d.className='tile '+t.k+(t.soft?' soft':'');
+  const l=document.createElement('span');l.className='l';l.textContent=t.l;
+  const s=document.createElement('span');s.className='snd';
+  s.textContent=t.s.length?t.s.map((x,i)=>'['+x+(t.soft&&i===0&&t.k==='c'?'’':'')+']').join(''):'—';
+  d.append(l,s);return d;
+}
+function renderTiles(box,raw){
+  box.textContent='';
+  analyze(raw).forEach(t=>box.append(tileEl(t)));
+}
+function counts(raw){
+  const t=analyze(raw);
+  return {letters:t.filter(x=>!x.sign).length,sounds:t.reduce((a,x)=>a+x.s.length,0),syl:syllables(raw).length};
+}
+const plural=(n,a,b,c)=>{const m=n%100,d=n%10;return (m>10&&m<15)?c:d===1?a:(d>1&&d<5)?b:c;};
+
+/* ---------- Стан ---------- */
+const LET='А-ЩЬЮЯЄІЇҐа-щьюяєіїґ';
+const WORD_RE=new RegExp('['+LET+'ʼ\'’]+(?:-['+LET+'ʼ\'’]+)*|\\s+|[^\\s]','g');
+const STARTS_WORD=new RegExp('^['+LET+']');
+let tIdx=store.get('nk-text',0);
+let words=[];
+let hint=store.get('nk-hint','syl');
+let tts=null,dict=null;
+const S={mode:'pace',running:false,paused:false,pos:0,t0:0,read:new Set(),miss:new Set(),finals:[],partial:'',timer:null,tick:null};
+const cur=()=>allTexts()[tIdx]||allTexts()[0];
+
+/* ---------- Текст ---------- */
+function fillSelect(){
+  const sel=$('#textSel');sel.textContent='';
+  allTexts().forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t.title;sel.append(o);});
+  sel.value=String(tIdx);
+}
+function buildText(){
+  const t=cur();words=[];
+  $('#title').textContent=t.title;
+  $('#pageNo').textContent=t.page||(t.custom?'Свій текст':'');
+  $('#task').hidden=!t.task;$('#task').textContent=t.task?('★ '+t.task):'';
+  $('#cDel').hidden=!t.custom;
+  const box=$('#text');box.textContent='';
+  t.paras.forEach(p=>{
+    const pe=document.createElement('p');let last=null;
+    (p.match(WORD_RE)||[]).forEach(tok=>{
+      if(STARTS_WORD.test(tok)){
+        const i=words.length,sy=syllables(tok);
+        const el=document.createElement('span');el.className='w';el.dataset.i=i;
+        sy.forEach((s,k)=>{
+          const se=document.createElement('span');se.className='s s'+(k%2);
+          se.innerHTML=s.replace(/[аеєиіїоуюя]/gi,m=>'<i class="vv">'+m+'</i>');
+          el.append(se);
+        });
+        pe.append(el);
+        last={el,raw:tok,norm:norm(tok),sy,pause:0};words.push(last);
+      }else{
+        pe.append(document.createTextNode(tok));
+        if(last){
+          if(/[.!?:…]/.test(tok))last.pause=Math.max(last.pause,1);
+          else if(/[,;—–]/.test(tok))last.pause=Math.max(last.pause,.5);
+        }
+      }
+    });
+    box.append(pe);
+  });
+  applyHint();resetSession();
+  const first=words.find(w=>w.sy.length>2)||words[0];
+  if(first)showWord(first.raw);
+  buildPool();updateBest();
+}
+function norm(s){return s.toLowerCase().replace(/[’']/g,'ʼ').replace(/[^а-щьюяєіїґʼ]/g,'');}
+function applyHint(){
+  const box=$('#text');
+  box.classList.remove('hint-syl','hint-col','hint-off');box.classList.add('hint-'+hint);
+  box.classList.toggle('show-v',$('#vowChk').checked);
+  $$('#hintSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hint===hint)));
+}
+
+/* ---------- Розбір слова ---------- */
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+function sylHTML(sy){
+  return sy.map((s,k)=>'<span class="s'+(k%2)+'">'+s.replace(/-$/,'')+'</span>'+(s.endsWith('-')?'<span class="dash">-</span>':(k<sy.length-1?'<span class="dash">·</span>':''))).join('');
+}
+function schemeEl(raw){
+  const d=document.createElement('div');d.className='scheme';d.setAttribute('role','img');d.setAttribute('aria-label','Звукова схема слова');
+  syllables(raw).map(s=>s.replace('-','')).forEach(s=>{const b=document.createElement('span');b.className='sbox';
+    analyze(s).forEach(t=>t.s.forEach(()=>{const i=document.createElement('i');i.className=t.k==='v'?'dv':'dc';b.append(i);}));d.append(b);});
+  return d;
+}
+function showWord(raw,sel){
+  const c=counts(raw),sy=syllables(raw),box=$(sel||'#analysis');
+  box.textContent='';
+  const head=document.createElement('div');head.className='an-head';
+  const left=document.createElement('div');
+  const lab=document.createElement('div');lab.className='hint';lab.textContent='Розбір слова';
+  const wd=document.createElement('div');wd.className='an-word';wd.innerHTML=sylHTML(sy);
+  left.append(lab,wd);head.append(left);
+  if(tts){
+    const r=document.createElement('div');r.style.display='flex';r.style.gap='8px';r.style.flexWrap='wrap';
+    const b1=document.createElement('button');b1.className='btn';b1.innerHTML=SPK+'<span>Слово</span>';
+    b1.onclick=()=>say(raw.replace(/-/g,' '),{rate:.85});
+    const b2=document.createElement('button');b2.className='btn';b2.innerHTML=SPK+'<span>По складах</span>';
+    b2.onclick=()=>say(sy.map(s=>s.replace('-','')).join(', ')+'. '+raw.replace(/-/g,' '),{rate:.8});
+    r.append(b1,b2);head.append(r);
+  }
+  const facts=document.createElement('div');facts.className='facts';
+  [[c.syl,plural(c.syl,'склад','склади','складів')],[c.letters,plural(c.letters,'літера','літери','літер')],[c.sounds,plural(c.sounds,'звук','звуки','звуків')]].forEach(([n,w])=>{
+    const s=document.createElement('span');s.className='chip';s.textContent=n+' '+w;facts.append(s);
+  });
+  const tiles=document.createElement('div');tiles.className='tiles';renderTiles(tiles,raw);
+  const lg=document.createElement('div');lg.className='legend';
+  lg.innerHTML='<span><i style="background:var(--k-v)"></i>голосний</span><span><i style="background:var(--k-c)"></i>приголосний</span><span><i style="background:var(--k-s)"></i>м’який приголосний</span><span><i style="background:var(--k-x)"></i>без звука</span><span>я, ю, є, ї після голосного чи на початку дають два звуки: [й] + голосний</span>';
+  const sc=document.createElement('div');sc.style.margin='0 0 14px';sc.append(schemeEl(raw));
+  box.append(head,facts,sc,tiles,lg);
+}
+$('#text').addEventListener('click',e=>{
+  const w=e.target.closest('.w');if(!w)return;
+  const i=+w.dataset.i;showWord(words[i].raw);
+  if(S.running&&S.mode==='manual'){S.read.clear();for(let k=0;k<i;k++)S.read.add(k);S.pos=i;paint();}
+});
+
+/* ---------- Озвучення ---------- */
+function say(text,opts){if(!tts)return;try{tts.speak(text,Object.assign({language:'uk'},opts||{})).catch(()=>{});}catch(e){}}
+
+/* ---------- Тренування ---------- */
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function setStatus(t){$('#status').textContent=t||'';}
+function paint(){
+  words.forEach((w,i)=>{const c=w.el.classList;c.toggle('done',S.read.has(i));c.toggle('miss',S.miss.has(i));c.toggle('cur',S.running&&i===S.pos);});
+  const n=words.length||1;
+  $('#prog').style.width=(100*S.read.size/n)+'%';
+  $('#cnt').textContent=S.read.size+' / '+words.length;
+  if(S.running&&words[S.pos]){
+    const r=words[S.pos].el.getBoundingClientRect();
+    if(r.top<90||r.bottom>innerHeight-90)words[S.pos].el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  }
+}
+function updateBest(){
+  const id=cur().id,h=store.get('nk-hist',[]).filter(x=>x.id===id&&x.mode!=='pace');
+  const b=h.reduce((m,x)=>Math.max(m,x.wpm),0);
+  $('#bestWpm').textContent=b?String(b):'–';
+}
+function resetSession(){
+  clearTimeout(S.timer);clearInterval(S.tick);
+  S.running=false;S.paused=false;S.pos=0;S.t0=0;S.read=new Set();S.miss=new Set();S.finals=[];S.partial='';
+  $('#startBtn').textContent='Старт';$('#nextBtn').hidden=true;
+  $('#clock').textContent='0:00';$('#liveWpm').textContent='–';$('#resultBox').hidden=true;
+  setStatus(modeHelp());paint();
+}
+function modeHelp(){
+  return S.mode==='pace'?'Підсвітка біжить сама. Читай слова вголос разом з нею.':
+         S.mode==='mic'?'Натисни «Старт» і читай вголос. Прочитані слова позначаться самі.':
+         'Читай вголос. Після кожного слова торкнись «Прочитав слово» або натисни пробіл.';
+}
+function startClock(){
+  clearInterval(S.tick);
+  S.tick=setInterval(()=>{
+    if(!S.t0)return;
+    const el=performance.now()-S.t0;$('#clock').textContent=fmt(el);
+    if(el>4000&&S.read.size)$('#liveWpm').textContent=String(Math.round(S.read.size/(el/60000)));
+  },250);
+}
+function start(){
+  if(S.running){stop();return;}
+  const resume=S.mode==='mic'&&S.paused;
+  if(!resume)resetSession();
+  if(S.mode==='mic'){
+    if(!dict){setStatus('Мікрофон тут не працює. Вибери «Бігунок» або «Вручну».');return;}
+    S.running=true;S.paused=false;
+    dict.start().catch(err=>{
+      S.running=false;
+      setStatus(err&&err.code==='not_granted'?'Мікрофон вимкнено. Дозволь його або читай у режимі «Вручну».':'Не вдалося увімкнути мікрофон. Спробуй ще раз.');
+      $('#startBtn').textContent='Старт';
+    });
+    setStatus('Слухаю… Читай вголос.');
+  }else{
+    S.running=true;S.t0=performance.now();
+  }
+  $('#startBtn').textContent='Стоп';
+  $('#nextBtn').hidden=S.mode!=='manual';
+  startClock();
+  if(S.mode==='pace')schedule();
+  paint();
+}
+function stop(){
+  S.running=false;clearTimeout(S.timer);
+  if(S.mode==='mic'&&dict){S.paused=S.pos>0&&S.pos<words.length;try{dict.stop().catch(()=>{});}catch(e){}}
+  $('#startBtn').textContent=S.paused?'Продовжити':'Старт';
+  $('#nextBtn').hidden=true;setStatus(S.paused?'Пауза. «Продовжити» повертає тебе до слова з рамкою.':'Зупинено.');
+  clearInterval(S.tick);paint();
+}
+function schedule(){
+  if(!S.running||S.mode!=='pace')return;
+  if(S.pos>=words.length){finish();return;}
+  const w=words[S.pos],base=60000/(+$('#speedR').value);
+  const f=Math.min(1.8,Math.max(.6,w.sy.length/2));
+  paint();
+  S.timer=setTimeout(()=>{S.read.add(S.pos);S.pos++;paint();schedule();},base*f*(1+w.pause*.6));
+}
+function advance(){
+  if(!S.running||S.mode!=='manual')return;
+  S.read.add(S.pos);S.pos++;paint();
+  if(S.pos>=words.length)finish();
+}
+function back(){
+  if(!S.running||S.mode!=='manual'||S.pos<=0)return;
+  S.pos--;S.read.delete(S.pos);paint();
+}
+function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+function same(a,b){if(a===b)return true;const L=Math.max(a.length,b.length);if(L<4)return false;return lev(a,b)<=Math.floor(L/3);}
+function micUpdate(){
+  const spoken=(S.finals.join(' ')+' '+S.partial).split(/\s+/).map(norm).filter(Boolean);
+  const read=new Set(),miss=new Set();let p=0;
+  spoken.forEach(w=>{
+    for(let j=p;j<Math.min(p+4,words.length);j++){
+      if(same(w,words[j].norm)){for(let k=p;k<j;k++)miss.add(k);read.add(j);p=j+1;break;}
+    }
+  });
+  if(read.size&&!S.t0)S.t0=performance.now();
+  S.read=read;S.miss=miss;S.pos=p;paint();
+  if(p>=words.length)finish();
+}
+function finish(){
+  const t1=performance.now(),el=S.t0?t1-S.t0:0,n=words.length;
+  S.running=false;clearTimeout(S.timer);clearInterval(S.tick);
+  if(S.mode==='mic'&&dict){try{dict.stop().catch(()=>{});}catch(e){}}
+  S.paused=false;S.pos=n;
+  $('#startBtn').textContent='Ще раз';$('#nextBtn').hidden=true;
+  const wpm=el>0?Math.round(n/(el/60000)):0;
+  const hit=S.mode==='mic'?Math.round(100*(n-S.miss.size)/n):null;
+  const prev=store.get('nk-hist',[]);
+  const id=cur().id;
+  const best=prev.filter(x=>x.id===id&&x.mode!=='pace').reduce((m,x)=>Math.max(m,x.wpm),0);
+  if(S.mode!=='pace'&&wpm){
+    prev.unshift({id,title:cur().title,mode:S.mode,wpm,hit,at:Date.now()});
+    store.set('nk-hist',prev.slice(0,40));
+  }
+  const box=$('#resultBox');box.hidden=false;box.textContent='';
+  const h=document.createElement('h3'),p=document.createElement('p');
+  if(S.mode==='pace'){h.textContent='Дочитали разом з бігунком';p.textContent='Бігунок ішов зі швидкістю '+$('#speedR').value+' слів за хвилину. Спробуй наступного разу на 5 більше.';}
+  else{
+    h.textContent=wpm>best&&best?'Новий рекорд!':'Прочитано!';
+    p.textContent=n+' '+plural(n,'слово','слова','слів')+' за '+fmt(el)+'. Темп: '+wpm+' слів за хвилину.'+(hit!==null?' Точно прочитано: '+hit+'%.':'')+(best&&wpm<=best?' Рекорд: '+best+'.':'');
+  }
+  box.append(h,p);
+  $('#clock').textContent=fmt(el);if(wpm)$('#liveWpm').textContent=String(wpm);
+  updateBest();setStatus('');paint();
+  box.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- Події ---------- */
+$('#startBtn').onclick=start;
+$('#nextBtn').onclick=advance;
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target.tagName||'')))return;
+  if(e.code==='Space'||e.key==='ArrowRight'){if(S.running&&S.mode==='manual'){e.preventDefault();advance();}}
+  if(e.key==='ArrowLeft'){back();}
+});
+$$('#modeSeg button').forEach(b=>b.onclick=()=>{
+  if(b.disabled)return;
+  if(S.running)stop();
+  S.mode=b.dataset.mode;S.paused=false;
+  $$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  $('#speedLab').hidden=S.mode!=='pace';
+  resetSession();
+});
+$$('#hintSeg button').forEach(b=>b.onclick=()=>{hint=b.dataset.hint;store.set('nk-hint',hint);applyHint();});
+$('#vowChk').onchange=applyHint;
+$('#sizeR').oninput=e=>{$('#text').style.setProperty('--fs',e.target.value+'px');store.set('nk-size',e.target.value);};
+$('#speedR').oninput=e=>{$('#speedV').textContent=e.target.value;store.set('nk-speed',e.target.value);};
+$('#textSel').onchange=e=>{tIdx=+e.target.value;store.set('nk-text',tIdx);buildText();};
+$('#listenAll').onclick=()=>{if(!tts)return;say(cur().paras.join(' ').replace(/[—…]/g,' ').slice(0,1900),{rate:.85});};
+
+/* свій текст */
+$('#cAdd').onclick=()=>{
+  const title=$('#cTitle').value.trim()||'Мій текст',paras=$('#cText').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!paras.length){$('#cText').focus();return;}
+  customTexts.push({id:'c'+Date.now(),title,paras,custom:true});store.set('nk-custom',customTexts);
+  tIdx=allTexts().length-1;store.set('nk-text',tIdx);
+  $('#cTitle').value='';$('#cText').value='';fillSelect();buildText();
+  $('#custom').open=false;window.scrollTo({top:0});
+};
+$('#cDel').onclick=()=>{
+  const t=cur();if(!t.custom)return;
+  customTexts=customTexts.filter(x=>x.id!==t.id);store.set('nk-custom',customTexts);
+  tIdx=0;store.set('nk-text',0);fillSelect();buildText();
+};
+
+/* ---------- Картки ---------- */
+let pool=[],cIdx=0,cDone=0,cTotal=0;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildPool(){
+  const seen=new Set(),arr=[];
+  words.forEach(w=>{if(!seen.has(w.norm)&&w.norm.length>1){seen.add(w.norm);arr.push(w.raw);}});
+  const multi=arr.filter(r=>syllables(r).length>1);
+  pool=shuffle(multi.length>3?multi:arr);cTotal=pool.length;cDone=0;cardShow();
+}
+function cardShow(){
+  const w=pool[0];
+  $('#cardInfo').textContent=w?('Прочитано '+cDone+' з '+cTotal):'';
+  $('#cardFacts').textContent='';$('#cardTiles').textContent='';
+  if(!w){$('#cardWord').textContent='Усі слова прочитано!';return;}
+  $('#cardWord').textContent=w;
+  $('#cardWord').dataset.mode='plain';
+}
+$('#cSyl').onclick=()=>{
+  const w=pool[0];if(!w)return;
+  const el=$('#cardWord');el.innerHTML=sylHTML(syllables(w));
+  const c=counts(w);$('#cardFacts').textContent='';
+  const s=document.createElement('span');s.className='chip';s.textContent=c.syl+' '+plural(c.syl,'склад','склади','складів');$('#cardFacts').append(s);
+};
+$('#cSnd').onclick=()=>{const w=pool[0];if(!w)return;renderTiles($('#cardTiles'),w);
+  const c=counts(w);const f=$('#cardFacts');f.textContent='';
+  [[c.syl,plural(c.syl,'склад','склади','складів')],[c.letters,plural(c.letters,'літера','літери','літер')],[c.sounds,plural(c.sounds,'звук','звуки','звуків')]].forEach(([n,t])=>{const s=document.createElement('span');s.className='chip';s.textContent=n+' '+t;f.append(s);});};
+$('#cOk').onclick=()=>{if(!pool.length)return;pool.shift();cDone++;cardShow();};
+$('#cSkip').onclick=()=>{if(pool.length<2)return;pool.push(pool.shift());cardShow();};
+$('#cSay').onclick=()=>{if(pool[0])say(pool[0],{rate:.85});};
+
+/* ---------- Результати ---------- */
+function renderHist(){
+  const h=store.get('nk-hist',[]),tb=$('#hist');tb.textContent='';
+  $('#histEmpty').hidden=h.length>0;
+  const MODE={mic:'Мікрофон',manual:'Вручну'};
+  h.slice(0,20).forEach(x=>{
+    const tr=document.createElement('tr');
+    [new Date(x.at).toLocaleString('uk-UA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),x.title,MODE[x.mode]||x.mode,x.wpm,x.hit!=null?x.hit+'%':'–'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+    tb.append(tr);
+  });
+}
+
+/* ---------- Букви ---------- */
+function wordBtn(raw,cls){
+  const b=document.createElement('button');b.className=cls;b.innerHTML=sylHTML(syllables(raw));b.setAttribute('aria-label',raw);
+  b.onclick=()=>{showWord(raw,'#analysis2');say(raw,{rate:.85});};return b;
+}
+const GRIDS=[
+ {head:['о','е','у'],rows:[['з','зо','зе','зу'],['с','со','се','су'],['д','до','де','ду']]},
+ {head:['з','с','к'],rows:[['а','аз','ас','ак'],['і','із','іс','ік'],['и','из','ис','ик']]}
+];
+const PAIRS=[['зво','зві'],['зно','сно'],['зра','зри'],['злу','слу'],['зми','зму'],['зви','сли'],['зли','злі'],['зка','ска']];
+let gTotal=0,gGot=0;
+function cellBtn(t){
+  const b=document.createElement('button');b.className='cell';b.textContent=t;gTotal++;
+  b.onclick=()=>{if(!b.classList.contains('got')){b.classList.add('got');gGot++;}say(t,{rate:.8});$('#gCount').textContent='Прочитано '+gGot+' з '+gTotal;};
+  return b;
+}
+function buildGrids(){
+  const box=$('#zGrids');box.textContent='';gTotal=0;gGot=0;
+  GRIDS.forEach(g=>{
+    const t=document.createElement('table');t.className='gt';
+    const hr=t.insertRow();hr.insertCell().className='hd';
+    g.head.forEach(h=>{const c=hr.insertCell();c.className='hd';c.textContent=h;});
+    g.rows.forEach(r=>{const tr=t.insertRow();const c0=tr.insertCell();c0.className='hd';c0.textContent=r[0];
+      r.slice(1).forEach(x=>tr.insertCell().append(cellBtn(x)));});
+    box.append(t);
+  });
+  const pd=document.createElement('div');pd.className='pairs';
+  PAIRS.forEach(([a,b])=>{const r=document.createElement('div');r.className='pairrow';
+    const d=document.createElement('span');d.className='dash2';d.textContent='—';r.append(cellBtn(a),d,cellBtn(b));pd.append(r);});
+  box.append(pd);$('#gCount').textContent='Прочитано 0 з '+gTotal;
+}
+$('#gReset').onclick=buildGrids;
+const SCH=['зубр','зебра','звірі'];
+function buildSchemes(){
+  const box=$('#zSchemes');box.textContent='';
+  SCH.forEach(w=>{const f=document.createElement('button');f.className='fig';f.setAttribute('aria-label',w);
+    const b=document.createElement('b');b.textContent=w;f.append(b,schemeEl(w));
+    f.onclick=()=>{showWord(w,'#analysis2');say(w,{rate:.85});};box.append(f);});
+}
+const LADD=[['віз','вози','возив'],['казка','казки','сказав'],['зима','зими','зимував']];
+const CONTR=[['зі','сі'],['за','са'],['зо','со'],['Зіна','сіно'],['лоза','роса'],['золотко','солодко']];
+function buildLadders(){
+  const box=$('#zLadders');box.textContent='';
+  LADD.forEach(r=>{const d=document.createElement('div');d.className='lrow';r.forEach(w=>d.append(wordBtn(w,'wchip')));box.append(d);});
+  CONTR.forEach(([a,b])=>{const d=document.createElement('div');d.className='lrow';
+    const m=document.createElement('span');m.className='dash2';m.textContent='—';d.append(wordBtn(a,'wchip'),m,wordBtn(b,'wchip'));box.append(d);});
+}
+/* гра */
+const TILES=['мо','ро','зи','за','ти','ма','во','ме'];
+const GWORDS=['зима','роза','вози','мороза','морози','замети'];
+let built=[],gFound=[];
+function gRender(){
+  $('#built').textContent=built.map(i=>TILES[i]).join('')||'…';
+  $$('#gTiles button').forEach((b,i)=>b.disabled=built.includes(i));
+  const f=$('#gFound');f.textContent='';
+  gFound.forEach(w=>f.append(wordBtn(w,'wchip')));
+}
+function buildGame(){
+  const box=$('#gTiles');box.textContent='';
+  TILES.forEach((t,i)=>{const b=document.createElement('button');b.className='syt';b.textContent=t;b.onclick=()=>{built.push(i);$('#gMsg').textContent='';gRender();};box.append(b);});
+  gRender();
+}
+$('#gBack').onclick=()=>{built.pop();$('#gMsg').textContent='';gRender();};
+$('#gCheck').onclick=()=>{
+  const w=built.map(i=>TILES[i]).join('');
+  if(!w){$('#gMsg').textContent='Спочатку візьми склади.';return;}
+  if(GWORDS.includes(w)){
+    if(gFound.includes(w))$('#gMsg').textContent='Це слово вже знайдене.';
+    else{gFound.push(w);$('#gMsg').textContent='Є! Знайдено '+gFound.length+' з '+GWORDS.length+'.';say(w,{rate:.85});}
+  }else $('#gMsg').textContent='Слова «'+w+'» ми не знаємо. Спробуй інакше.';
+  built=[];gRender();
+};
+$('#readZ').onclick=()=>{const i=allTexts().findIndex(t=>t.id==='bz');if(i<0)return;tIdx=i;store.set('nk-text',i);fillSelect();buildText();view('read');window.scrollTo({top:0});};
+function buildLetters(){buildSchemes();buildGrids();buildGame();buildLadders();showWord('зебра','#analysis2');}
+
+/* ---------- Вкладки ---------- */
+function view(v){
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));
+  ['read','letters','cards','stats'].forEach(n=>{$('#view-'+n).hidden=n!==v;});
+  if(v!=='read'&&S.running)stop();
+  if(v==='stats')renderHist();
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>view(b.dataset.view));
+
+/* ---------- Можливості платформи ---------- */
+function useCap(name){try{return window.claude&&window.claude.use?window.claude.use(name):Promise.resolve(null);}catch(e){return Promise.resolve(null);}}
+useCap('tts').then(t=>{
+  if(!t)return;tts=t;
+  $('#listenAll').hidden=false;$('#cSay').hidden=false;
+  t.onState&&t.onState(({state})=>{$('#listenAll span').textContent=state==='speaking'?'Слухаю…':'Послухати текст';});
+  const w=words.find(x=>x.sy.length>2)||words[0];if(w)showWord(w.raw);
+}).catch(()=>{});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function srAdapter(){
+  let rec=null,want=false;const h={p:()=>{},f:()=>{},s:()=>{}};
+  function mk(){
+    rec=new SR();rec.lang='uk-UA';rec.continuous=true;rec.interimResults=true;
+    rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)h.f({text:r[0].transcript});else part+=r[0].transcript+' ';}h.p({text:part});};
+    rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;want=false;h.s({state:'idle',reason:e.error});};
+    rec.onend=()=>{if(want){try{mk();rec.start();}catch(x){want=false;h.s({state:'idle',reason:'end'});}}else h.s({state:'idle',reason:'stopped'});};
+  }
+  return {
+    start(){want=true;return new Promise((res,rej)=>{try{mk();rec.start();h.s({state:'listening'});res();}catch(x){want=false;rej({code:'failed'});}});},
+    stop(){want=false;try{rec.stop();}catch(e){}return Promise.resolve();},
+    onPartial(f){h.p=f;},onFinal(f){h.f=f;},onState(f){h.s=f;}
+  };
+}
+useCap('dictation').then(d=>{
+  if(!d&&SR)d=srAdapter();
+  if(!d)return;dict=d;
+  const mb=$('#modeSeg button[data-mode="mic"]');mb.disabled=false;mb.title='Читай вголос, слова позначаються самі';
+  d.onPartial(({text})=>{if(S.running&&S.mode==='mic'){S.partial=text;micUpdate();}});
+  d.onFinal(({text})=>{if(S.running&&S.mode==='mic'){S.finals.push(text);S.partial='';micUpdate();}});
+  d.onState(({state,reason})=>{
+    if(S.mode!=='mic')return;
+    if(state==='idle'&&S.running){S.running=false;S.paused=S.pos>0&&S.pos<words.length;clearInterval(S.tick);
+      $('#startBtn').textContent=S.paused?'Продовжити':'Старт';setStatus(/not-allowed|service-not-allowed/.test(reason||'')?'Це вікно не дає доступу до мікрофона. Читай у режимі «Вручну» або відкрий застосунок у Chrome.':'Мікрофон зупинився. Натисни «'+$('#startBtn').textContent+'».');paint();}
+  });
+}).catch(()=>{});
+
+/* ---------- Старт ---------- */
+const sz=store.get('nk-size',34);$('#sizeR').value=sz;$('#text').style.setProperty('--fs',sz+'px');
+const sp=store.get('nk-speed',30);$('#speedR').value=sp;$('#speedV').textContent=sp;
+if(tIdx>=allTexts().length)tIdx=0;
+fillSelect();buildText();buildLetters();
+})();
+</script>
+</body>
+</html>
