@@ -136,6 +136,9 @@ textarea{min-height:110px;resize:vertical}
 .syt{min-width:68px;min-height:56px;font-size:26px;font-weight:800;background:#f9d7e4;color:#4a1b2e;border:2px solid #e9a9c1;border-radius:12px}
 .syt:disabled{opacity:.3}
 .built{min-height:62px;font-size:38px;font-weight:800;letter-spacing:.04em;padding:6px 14px;background:var(--bg);border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center}
+.lt{min-width:40px;min-height:46px;font-size:24px;font-weight:800;border:2px solid var(--line);background:var(--surface);border-radius:8px;padding:0 4px}
+.lt.sel{background:var(--cur)}
+.lt.got{background:#c9efd5;border-color:#6cc08c;color:#14391f}
 .found{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .wchip{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:24px;font-weight:800}
 .ladders{display:grid;gap:10px}
@@ -186,6 +189,7 @@ textarea{min-height:110px;resize:vertical}
       <button class="btn ghost" id="nextBtn" hidden>Прочитав слово →</button>
     </div>
     <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="trow"><div id="heard" class="hint" style="margin:0" hidden></div></div>
     <div class="trow">
       <div class="meters" aria-live="off">
         <span><small>Час</small><b id="clock">0:00</b></span>
@@ -219,10 +223,11 @@ textarea{min-height:110px;resize:vertical}
 </section>
 
 <section id="view-letters" hidden>
+  <div class="panel toolbar"><div class="lab">Буква <div class="seg" id="lessonSeg"></div></div></div>
   <div class="panel letter-head">
-    <div class="bigletter" role="img" aria-label="Буква З">Зз</div>
+    <div class="bigletter" id="bigLetter" role="img" aria-label="Буква З">Зз</div>
     <div>
-      <h3>Звук [з] і буква З</h3>
+      <h3 id="lTitle">Звук [з] і буква З</h3>
       <p class="hint">Схема слова: ● голосний звук, – приголосний звук, лінія між складами. Торкнись слова, щоб розібрати його.</p>
       <div class="schemes" id="zSchemes"></div>
       <p style="margin:14px 0 0"><button class="btn primary" id="readZ">Читати текст «Буква З»</button></p>
@@ -233,13 +238,25 @@ textarea{min-height:110px;resize:vertical}
     <div class="gtools"><span class="chip" id="gCount">Прочитано 0</span><button class="btn ghost" id="gReset">Почати спочатку</button><span class="hint" style="margin:0">Прочитав клітинку? Торкнись її. З озвученням почуєш, як вона звучить.</span></div>
   </div>
   <div class="panel"><h3>Гра «Склади слова»</h3>
-    <p class="hint" style="margin:0 0 6px">Бери склади по порядку й склади слово. Заховано 6 слів.</p>
+    <p class="hint" id="gHint" style="margin:0 0 6px"></p>
     <div class="built" id="built" aria-live="polite"></div>
     <div class="tilebtns" id="gTiles"></div>
     <div class="gtools"><button class="btn primary" id="gCheck">Перевірити</button><button class="btn" id="gBack">Стерти склад</button><span id="gMsg" class="hint" style="margin:0" aria-live="polite"></span></div>
     <div class="found" id="gFound"></div>
   </div>
-  <div class="panel"><h3>Слова-драбинки і пари</h3><div class="ladders" id="zLadders"></div></div>
+  <div class="panel" id="searchPanel" hidden><h3>Гра «Відшукай слова»</h3>
+    <p class="hint" id="sHint" style="margin:0 0 8px"></p>
+    <div class="tilebtns" id="sLetters" style="gap:4px"></div>
+    <div class="gtools"><span id="sMsg" class="hint" style="margin:0" aria-live="polite"></span></div>
+    <div class="found" id="sFound"></div>
+  </div>
+  <div class="panel" id="makePanel" hidden><h3>Гра «Утвори нові слова»</h3>
+    <p class="hint" style="margin:0 0 8px">З літер слова <b id="mSrc"></b> склади нові слова.</p>
+    <div class="gtools" style="margin-top:0"><input type="text" id="mWord" aria-label="Нове слово" style="max-width:260px" autocomplete="off"><button class="btn primary" id="mAdd">Додати</button></div>
+    <p id="mMsg" class="hint" aria-live="polite"></p>
+    <div class="found" id="mFound"></div>
+  </div>
+  <div class="panel" id="laddersPanel"><h3>Слова-драбинки і пари</h3><div class="ladders" id="zLadders"></div></div>
   <section class="panel" id="analysis2" aria-live="polite"></section>
 </section>
 
@@ -300,14 +317,46 @@ const BUILTIN=[
   '— Назаре, підемо на ковзанку?',
   '— Так, підемо! — зрадів Назар.',
   'А он і ковзанка. Там друзі — Іринка та Кирилко. Зраділи Назар і Зіна. Разом весело!'],
-  task:'Гра «Хто чим харчується?» Поєднай: коза, снігур, синиця — сіно, горобина, сало.'}
+  task:'Гра «Хто чим харчується?» Поєднай: коза, снігур, синиця — сіно, горобина, сало.'},
+ {id:'bb',title:'Буква Б',page:'Підручник, с. 78',paras:[
+  'Бузок. Бузина. Кущі.',
+  'бра — бро бру — пру бли — блі бри — при',
+  'збу — збе вбе — впе зба — зби збі — спі',
+  'Бориско посадив бузок.']},
+ {id:'navesni',title:'Навесні',page:'Підручник, с. 79',paras:[
+  'Навесні збудували будинок. У будинку — великі вікна та балкони.',
+  'Коло будинку посадили клумбу. На клумбі красиві білі квіти. А далі росте берізка та бузок. У берізки зелені віти. А у бузку — сині квіти.',
+  'За будинком — парк. У парку брати Романко і Бориско з ракетками. Бадмінтон — весела забава надворі.'],
+  task:'Гра «Що де росте?» Поєднай: поле, парк — горох, гарбуз, баклажан, горобина, дерево, береза.'},
+ {id:'dobre',title:'Добре роби — добре буде',page:'Підручник, с. 80',paras:[
+  'За далекими луками виднівся Ліс. А в Лісу підростав синок — Барвінок. У Барвінку були зелені листки і блакитні квіти. Мандрував Барвінок по землі. І де він побував, там виростав килим із квітів. Навесні Барвінок попросив у тата дозволу:',
+  '— Тату, відпусти мене далеко у світ! Буду добрі справи робити!',
+  'Відпустив тато сина. Помандрував Барвінок далекими луками. Над ними побачив небо. Воно плакало! І все навколо сумувало.',
+  'Подумав Барвінок і придумав!',
+  'Дав Небу блакитну квітку — і воно стало блакитним. Все навколо зраділо: Небо, Квіти, Дерева! Зрадів і Барвінок.',
+  'Добре робити добрі справи!']},
+ {id:'bychok',title:'Соломʼяний бичок',page:'Підручник, с. 81',paras:[
+  'Були собі дід та баба. Та такі бідні, що нічого не мали.',
+  'От баба напала на діда:',
+  '— Зроби мені, діду, бичка та осмоли смолою.',
+  '— Навіщо тобі бичок?',
+  '— Зроби, я знаю навіщо.',
+  'Дід зробив бичка, осмолив смолою.',
+  'На ранок баба набрала мичок* і погнала бичка пасти. Сама сіла під деревом — пряде кужіль* і приказує:',
+  '— Пасись-пасись, бичку, на траві, поки я мички попряду!',
+  'Пряла-пряла, та й задрімала…'],
+  star:false,
+  task:'*Мичка — пучок конопель або льону, підготовлений для прядіння. *Кужіль — нитки для прядіння, які намотані на спеціальний пристрій.'}
 ];
 let customTexts=store.get('nk-custom',[]);
 const allTexts=()=>BUILTIN.concat(customTexts);
 
 /* ---------- Склади ---------- */
 const VOW='аеєиіїоуюя', SON='вймнрл';
-const OVR={'відправила':'від-пра-ви-ла','відповіла':'від-по-ві-ла','морозно':'мо-роз-но','весна':'вес-на','повідомлення':'по-ві-дом-лен-ня','пасти':'пас-ти','ведмідь':'вед-мідь','шишкар':'шиш-кар','розказала':'роз-ка-за-ла','казка':'каз-ка','казки':'каз-ки','казку':'каз-ку','золотко':'зо-лот-ко','солодко':'со-лод-ко'};
+const OVR={'відправила':'від-пра-ви-ла','відповіла':'від-по-ві-ла','морозно':'мо-роз-но','весна':'вес-на','повідомлення':'по-ві-дом-лен-ня','пасти':'пас-ти','ведмідь':'вед-мідь','шишкар':'шиш-кар','розказала':'роз-ка-за-ла','казка':'каз-ка','казки':'каз-ки','казку':'каз-ку','золотко':'зо-лот-ко','солодко':'со-лод-ко',
+'блакитні':'бла-кит-ні','блакитну':'бла-кит-ну','блакитним':'бла-кит-ним','листки':'лист-ки','відпусти':'від-пу-сти','відпустив':'від-пу-стив','квітку':'квіт-ку',
+'навесні':'на-вес-ні','берізка':'бе-різ-ка','берізки':'бе-різ-ки','бузку':'буз-ку','бориско':'Бо-рис-ко','ракетками':'ра-кет-ка-ми','бадмінтон':'бад-мін-тон',
+'бичка':'бич-ка','бичку':'бич-ку','мички':'мич-ки'};
 function toUnits(c){const u=[];for(let i=0;i<c.length;i++){let t=c[i];if(t==='д'&&(c[i+1]==='ж'||c[i+1]==='з')){t+=c[++i];}while(c[i+1]==='ь'||c[i+1]==='ʼ'){t+=c[++i];}u.push(t);}return u;}
 function sylPart(w){
   const low=w.toLowerCase().replace(/[’']/g,'ʼ');
@@ -381,7 +430,7 @@ let tIdx=store.get('nk-text',0);
 let words=[];
 let hint=store.get('nk-hint','syl');
 let tts=null,dict=null;
-const S={mode:'pace',running:false,paused:false,pos:0,t0:0,read:new Set(),miss:new Set(),finals:[],partial:'',timer:null,tick:null};
+const S={forced:new Set(),mode:'pace',running:false,paused:false,pos:0,t0:0,read:new Set(),miss:new Set(),finals:[],partial:'',timer:null,tick:null};
 const cur=()=>allTexts()[tIdx]||allTexts()[0];
 
 /* ---------- Текст ---------- */
@@ -394,7 +443,7 @@ function buildText(){
   const t=cur();words=[];
   $('#title').textContent=t.title;
   $('#pageNo').textContent=t.page||(t.custom?'Свій текст':'');
-  $('#task').hidden=!t.task;$('#task').textContent=t.task?('★ '+t.task):'';
+  $('#task').hidden=!t.task;$('#task').textContent=t.task?((t.star===false?'':'★ ')+t.task):'';
   $('#cDel').hidden=!t.custom;
   const box=$('#text');box.textContent='';
   t.paras.forEach(p=>{
@@ -474,6 +523,7 @@ $('#text').addEventListener('click',e=>{
   const w=e.target.closest('.w');if(!w)return;
   const i=+w.dataset.i;showWord(words[i].raw);
   if(S.running&&S.mode==='manual'){S.read.clear();for(let k=0;k<i;k++)S.read.add(k);S.pos=i;paint();}
+  else if(S.running&&S.mode==='mic'&&i>S.pos){for(let k=S.pos;k<i;k++)S.forced.add(k);micUpdate();}
 });
 
 /* ---------- Озвучення ---------- */
@@ -499,14 +549,15 @@ function updateBest(){
 }
 function resetSession(){
   clearTimeout(S.timer);clearInterval(S.tick);
-  S.running=false;S.paused=false;S.pos=0;S.t0=0;S.read=new Set();S.miss=new Set();S.finals=[];S.partial='';
+  S.running=false;S.paused=false;S.pos=0;S.t0=0;S.read=new Set();S.miss=new Set();S.finals=[];S.partial='';S.forced=new Set();
+  $('#heard').textContent='';$('#heard').hidden=S.mode!=='mic';
   $('#startBtn').textContent='Старт';$('#nextBtn').hidden=true;
   $('#clock').textContent='0:00';$('#liveWpm').textContent='–';$('#resultBox').hidden=true;
   setStatus(modeHelp());paint();
 }
 function modeHelp(){
   return S.mode==='pace'?'Підсвітка біжить сама. Читай слова вголос разом з нею.':
-         S.mode==='mic'?'Натисни «Старт» і читай вголос. Прочитані слова позначаться самі.':
+         S.mode==='mic'?'Натисни «Старт». Читай слово по складах, потім повністю. Програма перейде далі, коли почує слово повністю.':
          'Читай вголос. Після кожного слова торкнись «Прочитав слово» або натисни пробіл.';
 }
 function startClock(){
@@ -534,7 +585,7 @@ function start(){
     S.running=true;S.t0=performance.now();
   }
   $('#startBtn').textContent='Стоп';
-  $('#nextBtn').hidden=S.mode!=='manual';
+  $('#nextBtn').hidden=!(S.mode==='manual'||S.mode==='mic');$('#nextBtn').textContent=S.mode==='mic'?'Пропустити слово →':'Прочитав слово →';
   startClock();
   if(S.mode==='pace')schedule();
   paint();
@@ -565,19 +616,27 @@ function back(){
 }
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
-function same(a,b){if(a===b)return true;const L=Math.max(a.length,b.length);if(L<4)return false;return lev(a,b)<=Math.floor(L/3);}
+function same(a,b){if(a===b)return true;const L=Math.max(a.length,b.length);if(L<3)return false;return lev(a,b)<=(L===3?1:Math.floor(L/3));}
 function micUpdate(){
   const spoken=(S.finals.join(' ')+' '+S.partial).split(/\s+/).map(norm).filter(Boolean);
   const read=new Set(),miss=new Set();let p=0;
-  spoken.forEach(w=>{
-    for(let j=p;j<Math.min(p+4,words.length);j++){
-      if(same(w,words[j].norm)){for(let k=p;k<j;k++)miss.add(k);read.add(j);p=j+1;break;}
+  const skipForced=()=>{while(p<words.length&&S.forced.has(p)){miss.add(p);p++;}};
+  skipForced();
+  for(let i=0;i<spoken.length&&p<words.length;i++){
+    const w=words[p],maxK=w.raw.includes('-')?3:1;let used=0;
+    for(let k=1;k<=maxK&&i+k<=spoken.length;k++){if(same(spoken.slice(i,i+k).join(''),w.norm)){used=k;break;}}
+    if(used){read.add(p);p++;i+=used-1;skipForced();continue;}
+    for(let j=p+1;j<=Math.min(p+2,words.length-1);j++){
+      const wj=words[j];
+      if(wj.norm.length>=4&&!wj.raw.includes('-')&&same(spoken[i],wj.norm)){for(let k=p;k<j;k++)miss.add(k);read.add(j);p=j+1;skipForced();break;}
     }
-  });
+  }
+  $('#heard').textContent='Чую: '+(spoken.slice(-8).join(' ')||'…');
   if(read.size&&!S.t0)S.t0=performance.now();
   S.read=read;S.miss=miss;S.pos=p;paint();
   if(p>=words.length)finish();
 }
+function micSkip(){if(!S.running||S.mode!=='mic'||S.pos>=words.length)return;S.forced.add(S.pos);micUpdate();}
 function finish(){
   const t1=performance.now(),el=S.t0?t1-S.t0:0,n=words.length;
   S.running=false;clearTimeout(S.timer);clearInterval(S.tick);
@@ -608,7 +667,7 @@ function finish(){
 
 /* ---------- Події ---------- */
 $('#startBtn').onclick=start;
-$('#nextBtn').onclick=advance;
+$('#nextBtn').onclick=()=>S.mode==='mic'?micSkip():advance();
 document.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT|BUTTON/.test((e.target.tagName||'')))return;
   if(e.code==='Space'||e.key==='ArrowRight'){if(S.running&&S.mode==='manual'){e.preventDefault();advance();}}
@@ -691,11 +750,26 @@ function wordBtn(raw,cls){
   const b=document.createElement('button');b.className=cls;b.innerHTML=sylHTML(syllables(raw));b.setAttribute('aria-label',raw);
   b.onclick=()=>{showWord(raw,'#analysis2');say(raw,{rate:.85});};return b;
 }
-const GRIDS=[
- {head:['о','е','у'],rows:[['з','зо','зе','зу'],['с','со','се','су'],['д','до','де','ду']]},
- {head:['з','с','к'],rows:[['а','аз','ас','ак'],['і','із','іс','ік'],['и','из','ис','ик']]}
+const LADD=[['віз','вози','возив'],['казка','казки','сказав'],['зима','зими','зимував']];
+const CONTR=[['зі','сі'],['за','са'],['зо','со'],['Зіна','сіно'],['лоза','роса'],['золотко','солодко']];
+const LESSONS=[
+ {btn:'З',ch:'Зз',title:'Звук [з] і буква З',textId:'bz',textBtn:'Читати текст «Буква З»',
+  schemes:['зубр','зебра','звірі'],
+  grids:[{head:['о','е','у'],rows:[['з','зо','зе','зу'],['с','со','се','су'],['д','до','де','ду']]},
+         {head:['з','с','к'],rows:[['а','аз','ас','ак'],['і','із','іс','ік'],['и','из','ис','ик']]}],
+  pairs:[['зво','зві'],['зно','сно'],['зра','зри'],['злу','слу'],['зми','зму'],['зви','сли'],['зли','злі'],['зка','ска']],
+  tiles:['мо','ро','зи','за','ти','ма','во','ме'],gwords:['зима','роза','вози','мороза','морози','замети'],
+  ladders:LADD,contr:CONTR},
+ {btn:'Б',ch:'Бб',title:'Звук [б] і буква Б',textId:'bb',textBtn:'Читати текст «Буква Б»',
+  schemes:['бузок','бузина','кущі'],
+  grids:[{head:['а','і','и'],rows:[['б','ба','бі','би'],['п','па','пі','пи'],['д','да','ді','ди']]},
+         {head:['б','п','з'],rows:[['у','уб','уп','уз'],['о','об','оп','оз'],['е','еб','еп','ез']]}],
+  pairs:[['бра','бро'],['бру','пру'],['бли','блі'],['бри','при'],['збу','збе'],['вбе','впе'],['зба','зби'],['збі','спі']],
+  tiles:['ба','нан','со','ра','ка','бра','бан','ти'],gwords:['банан','собака','брати','банти','рака'],
+  search:{letters:'іпнсобакаолборсукодтбоберсьбалконолп',words:['собака','борсук','бобер','балкон']},
+  make:{src:'бадмінтон',example:'дім'}}
 ];
-const PAIRS=[['зво','зві'],['зно','сно'],['зра','зри'],['злу','слу'],['зми','зму'],['зви','сли'],['зли','злі'],['зка','ска']];
+let L=LESSONS[store.get('nk-lesson',0)]||LESSONS[0];
 let gTotal=0,gGot=0;
 function cellBtn(t){
   const b=document.createElement('button');b.className='cell';b.textContent=t;gTotal++;
@@ -704,7 +778,7 @@ function cellBtn(t){
 }
 function buildGrids(){
   const box=$('#zGrids');box.textContent='';gTotal=0;gGot=0;
-  GRIDS.forEach(g=>{
+  L.grids.forEach(g=>{
     const t=document.createElement('table');t.className='gt';
     const hr=t.insertRow();hr.insertCell().className='hd';
     g.head.forEach(h=>{const c=hr.insertCell();c.className='hd';c.textContent=h;});
@@ -713,53 +787,100 @@ function buildGrids(){
     box.append(t);
   });
   const pd=document.createElement('div');pd.className='pairs';
-  PAIRS.forEach(([a,b])=>{const r=document.createElement('div');r.className='pairrow';
+  L.pairs.forEach(([a,b])=>{const r=document.createElement('div');r.className='pairrow';
     const d=document.createElement('span');d.className='dash2';d.textContent='—';r.append(cellBtn(a),d,cellBtn(b));pd.append(r);});
   box.append(pd);$('#gCount').textContent='Прочитано 0 з '+gTotal;
 }
 $('#gReset').onclick=buildGrids;
-const SCH=['зубр','зебра','звірі'];
 function buildSchemes(){
   const box=$('#zSchemes');box.textContent='';
-  SCH.forEach(w=>{const f=document.createElement('button');f.className='fig';f.setAttribute('aria-label',w);
+  L.schemes.forEach(w=>{const f=document.createElement('button');f.className='fig';f.setAttribute('aria-label',w);
     const b=document.createElement('b');b.textContent=w;f.append(b,schemeEl(w));
     f.onclick=()=>{showWord(w,'#analysis2');say(w,{rate:.85});};box.append(f);});
 }
-const LADD=[['віз','вози','возив'],['казка','казки','сказав'],['зима','зими','зимував']];
-const CONTR=[['зі','сі'],['за','са'],['зо','со'],['Зіна','сіно'],['лоза','роса'],['золотко','солодко']];
 function buildLadders(){
   const box=$('#zLadders');box.textContent='';
-  LADD.forEach(r=>{const d=document.createElement('div');d.className='lrow';r.forEach(w=>d.append(wordBtn(w,'wchip')));box.append(d);});
-  CONTR.forEach(([a,b])=>{const d=document.createElement('div');d.className='lrow';
+  $('#laddersPanel').hidden=!(L.ladders||L.contr);
+  (L.ladders||[]).forEach(r=>{const d=document.createElement('div');d.className='lrow';r.forEach(w=>d.append(wordBtn(w,'wchip')));box.append(d);});
+  (L.contr||[]).forEach(([a,b])=>{const d=document.createElement('div');d.className='lrow';
     const m=document.createElement('span');m.className='dash2';m.textContent='—';d.append(wordBtn(a,'wchip'),m,wordBtn(b,'wchip'));box.append(d);});
 }
-/* гра */
-const TILES=['мо','ро','зи','за','ти','ма','во','ме'];
-const GWORDS=['зима','роза','вози','мороза','морози','замети'];
+function renderFound(sel,list){const f=$(sel);f.textContent='';list.forEach(w=>f.append(wordBtn(w,'wchip')));}
+const nWords=n=>n+' '+plural(n,'слово','слова','слів');
+/* гра: склади слова */
 let built=[],gFound=[];
 function gRender(){
-  $('#built').textContent=built.map(i=>TILES[i]).join('')||'…';
+  $('#built').textContent=built.map(i=>L.tiles[i]).join('')||'…';
   $$('#gTiles button').forEach((b,i)=>b.disabled=built.includes(i));
-  const f=$('#gFound');f.textContent='';
-  gFound.forEach(w=>f.append(wordBtn(w,'wchip')));
+  renderFound('#gFound',gFound);
 }
 function buildGame(){
+  built=[];gFound=[];$('#gMsg').textContent='';
+  $('#gHint').textContent='Бери склади по порядку й склади слово. Заховано '+nWords(L.gwords.length)+'.';
   const box=$('#gTiles');box.textContent='';
-  TILES.forEach((t,i)=>{const b=document.createElement('button');b.className='syt';b.textContent=t;b.onclick=()=>{built.push(i);$('#gMsg').textContent='';gRender();};box.append(b);});
+  L.tiles.forEach((t,i)=>{const b=document.createElement('button');b.className='syt';b.textContent=t;b.onclick=()=>{built.push(i);$('#gMsg').textContent='';gRender();};box.append(b);});
   gRender();
 }
 $('#gBack').onclick=()=>{built.pop();$('#gMsg').textContent='';gRender();};
 $('#gCheck').onclick=()=>{
-  const w=built.map(i=>TILES[i]).join('');
+  const w=built.map(i=>L.tiles[i]).join('');
   if(!w){$('#gMsg').textContent='Спочатку візьми склади.';return;}
-  if(GWORDS.includes(w)){
+  if(L.gwords.includes(w)){
     if(gFound.includes(w))$('#gMsg').textContent='Це слово вже знайдене.';
-    else{gFound.push(w);$('#gMsg').textContent='Є! Знайдено '+gFound.length+' з '+GWORDS.length+'.';say(w,{rate:.85});}
+    else{gFound.push(w);$('#gMsg').textContent='Є! Знайдено '+gFound.length+' з '+L.gwords.length+'.';say(w,{rate:.85});}
   }else $('#gMsg').textContent='Слова «'+w+'» ми не знаємо. Спробуй інакше.';
   built=[];gRender();
 };
-$('#readZ').onclick=()=>{const i=allTexts().findIndex(t=>t.id==='bz');if(i<0)return;tIdx=i;store.set('nk-text',i);fillSelect();buildText();view('read');window.scrollTo({top:0});};
-function buildLetters(){buildSchemes();buildGrids();buildGame();buildLadders();showWord('зебра','#analysis2');}
+/* гра: відшукай слова */
+let sStart=-1,sFound=[];
+function buildSearch(){
+  $('#searchPanel').hidden=!L.search;if(!L.search)return;
+  sStart=-1;sFound=[];$('#sMsg').textContent='';$('#sFound').textContent='';
+  const box=$('#sLetters');box.textContent='';
+  [...L.search.letters].forEach((ch,i)=>{const b=document.createElement('button');b.className='lt';b.textContent=ch;b.onclick=()=>sPick(i);box.append(b);});
+  $('#sHint').textContent='Торкнись першої літери слова, потім останньої. Заховано '+nWords(L.search.words.length)+'.';
+}
+function sPick(i){
+  const bs=$$('#sLetters .lt');
+  if(sStart<0){sStart=i;bs[i].classList.add('sel');return;}
+  let a=sStart,b=i;if(a>b){const t=a;a=b;b=t;}
+  sStart=-1;bs.forEach(x=>x.classList.remove('sel'));
+  const w=L.search.letters.slice(a,b+1);
+  if(L.search.words.includes(w)){
+    if(sFound.includes(w))$('#sMsg').textContent='Це слово вже знайдене.';
+    else{sFound.push(w);for(let k=a;k<=b;k++)bs[k].classList.add('got');$('#sMsg').textContent='Є! Знайдено '+sFound.length+' з '+L.search.words.length+'.';say(w,{rate:.85});renderFound('#sFound',sFound);}
+  }else $('#sMsg').textContent='Тут нема слова «'+w+'». Спробуй інакше.';
+}
+/* гра: утвори нові слова */
+let mFound=[];
+function buildMake(){
+  $('#makePanel').hidden=!L.make;if(!L.make)return;
+  mFound=[];$('#mSrc').textContent=L.make.src;$('#mWord').value='';$('#mMsg').textContent='Приклад: '+L.make.example+'.';$('#mFound').textContent='';
+}
+$('#mAdd').onclick=()=>{
+  if(!L.make)return;
+  const w=norm($('#mWord').value),msg=t=>{$('#mMsg').textContent=t;};
+  if(w.length<2){msg('Напиши слово з двох або більше літер.');return;}
+  if(w===L.make.src){msg('Склади інше слово, не це.');return;}
+  const pool={};[...L.make.src].forEach(c=>{pool[c]=(pool[c]||0)+1;});
+  for(const c of w){if(!pool[c]){msg('У слові «'+L.make.src+'» немає потрібних літер для «'+w+'».');return;}pool[c]--;}
+  if(mFound.includes(w)){msg('Це слово вже є.');return;}
+  mFound.push(w);msg('Додано! Перевір разом із дорослим, що це справжнє слово.');renderFound('#mFound',mFound);$('#mWord').value='';say(w,{rate:.85});
+};
+$('#mWord').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#mAdd').click();}});
+function buildLessonSeg(){
+  const sg=$('#lessonSeg');sg.textContent='';
+  LESSONS.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x.btn;b.setAttribute('aria-pressed',String(x===L));b.onclick=()=>{L=x;store.set('nk-lesson',i);applyLesson();};sg.append(b);});
+}
+function applyLesson(){
+  buildLessonSeg();
+  $('#bigLetter').textContent=L.ch;$('#bigLetter').setAttribute('aria-label','Буква '+L.btn);
+  $('#lTitle').textContent=L.title;$('#readZ').textContent=L.textBtn;
+  buildSchemes();buildGrids();buildGame();buildSearch();buildMake();buildLadders();
+  showWord(L.schemes[1]||L.schemes[0],'#analysis2');
+}
+$('#readZ').onclick=()=>{const i=allTexts().findIndex(t=>t.id===L.textId);if(i<0)return;tIdx=i;store.set('nk-text',i);fillSelect();buildText();view('read');window.scrollTo({top:0});};
+function buildLetters(){applyLesson();}
 
 /* ---------- Вкладки ---------- */
 function view(v){
@@ -777,6 +898,7 @@ useCap('tts').then(t=>{
   $('#listenAll').hidden=false;$('#cSay').hidden=false;
   t.onState&&t.onState(({state})=>{$('#listenAll span').textContent=state==='speaking'?'Слухаю…':'Послухати текст';});
   const w=words.find(x=>x.sy.length>2)||words[0];if(w)showWord(w.raw);
+  showWord(L.schemes[1]||L.schemes[0],'#analysis2');
 }).catch(()=>{});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function srAdapter(){
